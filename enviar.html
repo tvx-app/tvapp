@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>APTV · Enviar lista</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { min-height: 100vh; background: #0d1016; color: #fff; font-family: Roboto, "Segoe UI", Arial, sans-serif; display: flex; justify-content: center; padding: 28px 16px; }
+main { width: 100%; max-width: 480px; }
+h1 { font-size: 34px; letter-spacing: 3px; }
+.sub { color: #9aa3bd; margin: 4px 0 22px; line-height: 1.5; }
+.card { background: #161b27; border-radius: 16px; padding: 22px; }
+label { display: block; font-size: 14px; color: #9aa3bd; margin: 14px 0 6px; }
+input { width: 100%; font-size: 17px; padding: 13px 14px; border-radius: 10px; border: 2px solid #2a3150; background: #0f1320; color: #fff; outline: none; }
+input:focus { border-color: #7aa2ff; }
+#code { font-size: 24px; letter-spacing: 4px; text-align: center; text-transform: uppercase; }
+.tabs { display: flex; gap: 8px; margin-top: 20px; }
+.tabs button { flex: 1; padding: 12px 6px; border: 0; border-radius: 10px; background: #222a40; color: #aeb6cc; font-size: 15px; cursor: pointer; }
+.tabs button.on { background: #fff; color: #10131a; font-weight: 700; }
+.check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: #9aa3bd; }
+.check input { width: auto; }
+#send { width: 100%; margin-top: 22px; padding: 16px; border: 0; border-radius: 12px; background: #7aa2ff; color: #0d1016; font-size: 18px; font-weight: 700; cursor: pointer; }
+#send:disabled { opacity: .5; cursor: default; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#msg { min-height: 24px; margin-top: 14px; text-align: center; line-height: 1.5; }
+#msg.ok { color: #5dff9a; } #msg.err { color: #ffb454; }
+.note { color: #6f7894; font-size: 13px; margin-top: 16px; line-height: 1.6; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>APTV</h1>
+  <p class="sub">Na TV, abra <b>Config → Adicionar lista</b> e digite aqui o código que aparece na tela.</p>
+  <form class="card" id="form" novalidate>
+    <label for="code">Código da TV</label>
+    <input id="code" placeholder="XXXXX-XXXXX" maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false">
+
+    <div class="tabs">
+      <button type="button" id="tabXt" class="on">Usuário e senha</button>
+      <button type="button" id="tabM3u">Link M3U</button>
+    </div>
+
+    <label for="name">Nome da lista (opcional)</label>
+    <input id="name" maxlength="60" autocomplete="off">
+
+    <div id="boxXt">
+      <label for="server">Servidor (URL e porta)</label>
+      <input id="server" placeholder="http://servidor.com:8080" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="user">Usuário</label>
+      <input id="user" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="pass">Senha</label>
+      <input id="pass" type="password" autocomplete="off">
+      <label class="check"><input type="checkbox" id="see"> Mostrar senha</label>
+    </div>
+
+    <div id="boxM3u" hidden>
+      <label for="url">Link da lista</label>
+      <input id="url" placeholder="http://servidor.com/lista.m3u" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="epg">Guia de programação (opcional)</label>
+      <input id="epg" placeholder="http://servidor.com/guia.xml" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </div>
+
+    <button id="send">Enviar para a TV</button>
+    <p id="msg" role="status"></p>
+  </form>
+  <p class="note">Os dados passam pelo serviço público ntfy.sh e podem ficar guardados lá por algumas horas. Não mostre o código da sua TV a ninguém.</p>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var xt = true;
+  function say(text, cls) { $('msg').textContent = text; $('msg').className = cls || ''; }
+  function setTab(x) {
+    xt = x;
+    $('boxXt').hidden = !x; $('boxM3u').hidden = x;
+    $('tabXt').className = x ? 'on' : ''; $('tabM3u').className = x ? '' : 'on';
+    say('');
+  }
+  $('tabXt').onclick = function () { setTab(true); };
+  $('tabM3u').onclick = function () { setTab(false); };
+  $('see').onchange = function () { $('pass').type = this.checked ? 'text' : 'password'; };
+
+  function cleanCode(s) { return String(s).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10); }
+  function showCode(s) { var c = cleanCode(s).toUpperCase(); return c.length > 5 ? c.slice(0, 5) + '-' + c.slice(5) : c; }
+  $('code').oninput = function () { this.value = showCode(this.value); };
+  try { $('code').value = showCode(localStorage.getItem('aptv_code') || ''); } catch (e) {}
+
+  function server(s) {
+    s = s.trim();
+    if (s && !/^https?:\/\//i.test(s)) s = 'http://' + s;
+    return s.replace(/[?#].*$/, '').replace(/\/(get|player_api|xmltv)\.php$/i, '').replace(/\/+$/, '');
+  }
+  function payload() {
+    var name = $('name').value.trim();
+    if (xt) {
+      var s = server($('server').value), u = $('user').value.trim(), p = $('pass').value.trim();
+      if (!s || !u || !p) return 'Preencha o servidor, o usuário e a senha';
+      var q = 'username=' + encodeURIComponent(u) + '&password=' + encodeURIComponent(p);
+      // "#xtream" faz o app entrar pela conta (servidor, usuário e senha)
+      return { name: name, url: s + '/get.php?' + q + '&type=m3u_plus&output=ts#xtream', epg: s + '/xmltv.php?' + q };
+    }
+    var url = $('url').value.trim(), epg = $('epg').value.trim();
+    if (!/^https?:\/\//i.test(url)) return 'O link da lista deve começar com http:// ou https://';
+    if (epg && !/^https?:\/\//i.test(epg)) return 'O link do guia deve começar com http:// ou https://';
+    return { name: name, url: url, epg: epg };
+  }
+
+  $('form').onsubmit = function (ev) {
+    ev.preventDefault();
+    var code = cleanCode($('code').value);
+    if (code.length !== 10) return say('O código tem 10 letras e números', 'err');
+    var d = payload();
+    if (typeof d === 'string') return say(d, 'err');
+    var body = JSON.stringify(d);
+    if (new Blob([body]).size > 4000) return say('Os endereços são longos demais para enviar', 'err');
+    try { localStorage.setItem('aptv_code', code); } catch (e) {}
+    $('send').disabled = true; say('Enviando...');
+    fetch('https://ntfy.sh/iptvtv-' + code, { method: 'POST', body: body })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.status === 429 ? 'Muitos envios. Espere um pouco' : 'Falha no envio (HTTP ' + r.status + ')');
+        say('Enviado! Confira na TV se a lista carregou.', 'ok'); $('pass').value = '';
+      })
+      .catch(function (e) { say(e.message && e.message.indexOf('fetch') < 0 ? e.message : 'Sem conexão com o serviço de envio', 'err'); })
+      .then(function () { $('send').disabled = false; });
+  };
+})();
+</script>
+</body>
+</html>
