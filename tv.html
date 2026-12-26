@@ -22,16 +22,21 @@ body.full #now{top:2%}body.full #msg{top:9%}body.full.show #now,body.full.show #
 #login{position:fixed;left:0;top:0;width:100%;height:100%;background:#0d1016;z-index:10;text-align:center;padding-top:5%}
 #login input{display:block;width:44%;margin:0 auto .6em;padding:.5em}#login button{padding:.5em 2.4em}#lm{color:#ff8a8a;margin-top:1em}
 .hide{display:none!important}
+button:focus,body.nums button:focus{border-color:#ffc83d;box-shadow:0 0 0 4px #ffc83d}
+body.nums,body.nums *{cursor:none!important}
+#help{margin-top:.6em;font-size:.85em;color:#aab2cc;line-height:1.5}
+body.full #help{display:none}#tip{display:none}body.full #tip{display:block;margin-top:.3em;color:#aab2cc}
 </style></head><body>
 <div id="top"><b>APTV Lite</b><button id="qual"></button><button id="out">Trocar conta</button></div>
 <div id="cats" class="col"><div class="list" id="catList"></div><div class="pg"><button id="catPrev">&lt;</button><span id="catPg"></span><button id="catNext">&gt;</button></div></div>
 <div id="chs" class="col"><div class="list" id="chList"></div><div class="pg"><button id="chPrev">&lt;</button><span id="chPg"></span><button id="chNext">&gt;</button></div></div>
 <div id="side"><div id="box"><video id="v"></video><div id="cover"></div></div><div id="now">Escolha um canal</div><div id="msg"></div>
-<div id="bar"><button id="full">Tela cheia</button><button id="up">Canal anterior</button><button id="down">Próximo canal</button><button id="fav">Favoritar</button></div></div>
+<div id="bar"><button id="full">Tela cheia</button><button id="up">Canal anterior</button><button id="down">Próximo canal</button><button id="fav">Favoritar</button><div id="tip">2 próximo canal · 8 anterior · 5 mostra o nome · 1 favorito · 0 volta</div></div>
+<div id="help">2 4 6 8 = setas · 5 = OK · 0 = tela cheia · 1 = favorito · 7 e 9 = páginas de canais</div></div>
 <div id="login"><h1>APTV Lite</h1><input id="s" placeholder="Servidor, ex.: http://servidor.com"><input id="u" placeholder="Usuário"><input id="p" type="password" placeholder="Senha"><button id="enter">Entrar</button><div id="lm"></div></div>
 <script>
 (function () {
-  var VERSION = '1.0', PER = 9;
+  var VERSION = '1.1', PER = 9;
   function $(id) { return document.getElementById(id); }
   function read(k, d) { try { var x = JSON.parse(localStorage.getItem(k)); return x == null ? d : x; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -148,20 +153,23 @@ body.full #now{top:2%}body.full #msg{top:9%}body.full.show #now,body.full.show #
     location.reload();
   };
 
-  // setas e OK do controle, quando a TV enviar essas teclas para a página
-  document.addEventListener('keydown', function (e) {
-    var k = e.keyCode, a = document.activeElement, typing = a && a.tagName === 'INPUT';
-    if (k === 27 || k === 461 || k === 10009 || (k === 8 && !typing)) { if (isFull()) { e.preventDefault(); full(false); } return; }
-    if (isFull()) {
-      if (k === 38) { e.preventDefault(); $('down').onclick(); }
-      else if (k === 40) { e.preventDefault(); $('up').onclick(); }
-      else if (k === 13 || k === 37 || k === 39) { e.preventDefault(); showBar(); }
-      return;
+  // controle pelos números: esta TV não envia setas nem OK para a página
+  function focusIn(box, last) { var l = $(box).querySelectorAll('button'); if (l.length) l[last ? l.length - 1 : 0].focus(); }
+  function home() {
+    var on = $('chList').querySelector('button.on') || $('chList').querySelector('button') || $('catList').querySelector('button');
+    if (on) on.focus();
+  }
+  function move(k) {
+    var a = document.activeElement;
+    var els = [].slice.call(document.querySelectorAll('button')).filter(function (x) { return x.offsetWidth && !$('login').contains(x); });
+    if (els.indexOf(a) < 0) return home();
+    // passou do fim ou do começo da lista: muda de página
+    var box = a.parentNode.id, list = box === 'chList' || box === 'catList';
+    if (list && (k === 38 || k === 40)) {
+      var i = +a.getAttribute('data-i'), down = k === 40, total = box === 'chList' ? chs.length : cats.length;
+      if (down && a === a.parentNode.lastChild && i + 1 < total) { if (box === 'chList') { chPage++; drawChs(); } else { catPage++; drawCats(); } return focusIn(box); }
+      if (!down && a === a.parentNode.firstChild && i > 0) { if (box === 'chList') { chPage--; drawChs(); } else { catPage--; drawCats(); } return focusIn(box, true); }
     }
-    if (k < 37 || k > 40 || (typing && (k === 37 || k === 39))) { if (k === 13 && typing) login(); return; }
-    var els = [].slice.call(document.querySelectorAll($('login').className ? 'button,input' : '#login input,#login button')).filter(function (x) { return x.offsetWidth && ($('login').className ? !$('login').contains(x) : true); });
-    e.preventDefault();
-    if (els.indexOf(a) < 0) { if (els[0]) els[0].focus(); return; }
     var r = a.getBoundingClientRect(), best = null, score = 1e9;
     els.forEach(function (x) {
       var q = x.getBoundingClientRect(), dx = q.left + q.width / 2 - r.left - r.width / 2, dy = q.top + q.height / 2 - r.top - r.height / 2;
@@ -169,7 +177,30 @@ body.full #now{top:2%}body.full #msg{top:9%}body.full.show #now,body.full.show #
       if (x !== a && main > 4 && main + side * w < score) { score = main + side * w; best = x; }
     });
     if (best) best.focus();
+  }
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode, a = document.activeElement;
+    if (!$('login').className) { if (k === 13) login(); return; }   // na tela de login os números são digitação
+    var n = k >= 48 && k <= 57 ? k - 48 : k >= 96 && k <= 105 ? k - 96 : -1;
+    var arrow = { 2: 38, 8: 40, 4: 37, 6: 39 }[n] || (k >= 37 && k <= 40 ? k : 0);
+    var ok = n === 5 || k === 13, back = n === 0 || k === 27 || k === 8 || k === 461;
+    if (n < 0 && !arrow && !ok && !back) return;
+    e.preventDefault();
+    if (n >= 0) document.body.classList.add('nums');
+    if (n === 1) { $('fav').onclick(); if (!isFull() && !document.activeElement.offsetWidth) home(); return; }
+    if (isFull()) {
+      if (back || arrow === 37) { full(false); home(); }
+      else if (arrow === 38) $('down').onclick();
+      else if (arrow === 40) $('up').onclick();
+      else showBar();
+      return;
+    }
+    if (n === 0) { if (cur) full(true); return; }
+    if (n === 7 || n === 9) { chPage += n === 9 ? 1 : -1; drawChs(); focusIn('chList'); return; }
+    if (arrow) move(arrow);
+    else if (ok) { if (a && a.tagName === 'BUTTON' && a.offsetWidth) a.click(); else home(); }
   });
+  document.addEventListener('mousemove', function () { document.body.classList.remove('nums'); });
 
   $('s').value = acc.s || ''; $('u').value = acc.u || ''; $('p').value = acc.p || '';
   $('qual').textContent = sdOnly ? 'Qualidade: só SD' : 'Qualidade: todas';
