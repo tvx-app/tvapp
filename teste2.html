@@ -5,7 +5,7 @@
 input:focus,button:focus{border-color:#7aa2ff;outline:3px solid #7aa2ff}button{font-size:24px;padding:12px 30px;background:#fff;color:#10131a;border:3px solid #fff}
 video{float:left;width:640px;height:360px;background:#000}#log{clear:both;padding-top:16px;line-height:1.6}.s{color:#5dff9a}.n{color:#ff8a8a}</style></head>
 <body><h1>APTV · Teste de canal</h1>
-<div class="f"><input id="s" placeholder="Servidor, ex.: http://servidor.com"><input id="u" placeholder="Usuário"><input id="p" type="password" placeholder="Senha"><button id="q" style="display:block;margin-bottom:12px">Qualidade: SD</button><button id="b">Testar .m3u8</button> <button id="b2">Testar .ts</button></div>
+<div class="f"><input id="s" placeholder="Servidor, ex.: http://servidor.com"><input id="u" placeholder="Usuário"><input id="p" type="password" placeholder="Senha"><button id="q" style="display:block;margin-bottom:12px">Qualidade: SD</button><button id="b">Testar .m3u8</button> <button id="b2">Testar .ts</button><button id="x" style="display:block;margin-top:12px">Apagar dados salvos</button></div>
 <video id="v" controls></video><div id="st" style="clear:both;padding-top:14px;color:#ffc83d"></div><div id="log"></div>
 <script>
 (function () {
@@ -43,10 +43,15 @@ video{float:left;width:640px;height:360px;background:#000}#log{clear:both;paddin
       $('st').innerHTML = 'Formato .' + ext + (v.videoWidth ? ' &middot; ' + v.videoWidth + '&times;' + v.videoHeight : '') + ' &middot; teste há ' + secs + ' s &middot; com imagem ' + ran + ' s &middot; reconexões: ' + again + (v.error ? ' &middot; erro ' + v.error.code : '');
     }, 1000);
   }
+  // guarda os dados no navegador da TV
+  try { var saved = JSON.parse(localStorage.getItem('aptv_teste') || 'null'); if (saved) { $('s').value = saved.s || ''; $('u').value = saved.u || ''; $('p').value = saved.p || ''; qi = saved.q || 0; $('q').innerHTML = 'Qualidade: ' + quals[qi]; } } catch (e) {}
+  function save() { try { localStorage.setItem('aptv_teste', JSON.stringify({ s: $('s').value, u: $('u').value, p: $('p').value, q: qi })); } catch (e) {} }
+  $('x').onclick = function () { try { localStorage.removeItem('aptv_teste'); } catch (e) {} $('s').value = $('u').value = $('p').value = ''; };
   function test(ext) {
     var me = ++run, s = $('s').value.replace(/^\s+|\s+$/g, '').replace(/\/+$/, ''), u = $('u').value.replace(/\s/g, ''), p = $('p').value.replace(/^\s+|\s+$/g, '');
     $('log').innerHTML = ''; $('st').innerHTML = ''; clearInterval(watch);
     if (!s || !u || !p) return log('Preencha os três campos', 'n');
+    save();
     if (!/^https?:\/\//i.test(s)) s = 'http://' + s;
     log('Página aberta em: ' + location.protocol + '//' + location.host);
     var api = s + '/player_api.php?username=' + encodeURIComponent(u) + '&password=' + encodeURIComponent(p);
