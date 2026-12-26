@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>APTV · Teste de canal</title>
+<style>body{background:#0d1016;color:#fff;font-family:Arial,sans-serif;font-size:22px;margin:24px}h1{margin:0 0 14px;font-size:34px}
+.f{float:left;width:540px}input{display:block;width:500px;font-size:24px;padding:10px;margin:0 0 12px;background:#141a2b;color:#fff;border:3px solid #2a3150}
+input:focus,button:focus{border-color:#7aa2ff;outline:3px solid #7aa2ff}button{font-size:24px;padding:12px 30px;background:#fff;color:#10131a;border:3px solid #fff}
+video{float:left;width:640px;height:360px;background:#000}#log{clear:both;padding-top:16px;line-height:1.6}.s{color:#5dff9a}.n{color:#ff8a8a}</style></head>
+<body><h1>APTV · Teste de canal</h1>
+<div class="f"><input id="s" placeholder="Servidor, ex.: http://servidor.com"><input id="u" placeholder="Usuário"><input id="p" type="password" placeholder="Senha"><button id="b">Testar</button></div>
+<video id="v" controls></video><div id="log"></div>
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var run = 0;
+  function log(t, cls) { var d = document.createElement('div'); d.className = cls || ''; d.appendChild(document.createTextNode(t)); $('log').appendChild(d); }
+  function get(url, cb) {
+    var x = new XMLHttpRequest();
+    try {
+      x.open('GET', url, true); x.timeout = 20000;
+      x.onload = function () { var d = null; try { d = JSON.parse(x.responseText); } catch (e) {} cb(d, 'HTTP ' + x.status); };
+      x.onerror = function () { cb(null, 'bloqueado ou sem conexão'); };
+      x.ontimeout = function () { cb(null, 'demorou demais'); };
+      x.send();
+    } catch (e) { cb(null, 'bloqueado pelo navegador'); }
+  }
+  function play(urls, i, me) {
+    if (me !== run) return;
+    if (i >= urls.length) return log('Tocar canal: NÃO', 'n');
+    var v = $('v'), done = false, ext = urls[i].split('.').pop(), t;
+    function end(ok, why) {
+      if (done || me !== run) return; done = true; clearTimeout(t); v.onplaying = v.onerror = null;
+      if (ok) return log('Tocar canal (.' + ext + '): SIM. Tem imagem e som?', 's');
+      log('Tocar canal (.' + ext + '): NÃO (' + why + ')', 'n'); play(urls, i + 1, me);
+    }
+    t = setTimeout(function () { end(false, 'demorou demais'); }, 20000);
+    v.onplaying = function () { end(true); };
+    v.onerror = function () { end(false, 'erro ' + (v.error ? v.error.code : '?')); };
+    v.src = urls[i]; v.play();
+  }
+  $('b').onclick = function () {
+    var me = ++run, s = $('s').value.replace(/^\s+|\s+$/g, '').replace(/\/+$/, ''), u = $('u').value.replace(/\s/g, ''), p = $('p').value.replace(/^\s+|\s+$/g, '');
+    $('log').innerHTML = '';
+    if (!s || !u || !p) return log('Preencha os três campos', 'n');
+    if (!/^https?:\/\//i.test(s)) s = 'http://' + s;
+    log('Página aberta em: ' + location.protocol + '//' + location.host);
+    var api = s + '/player_api.php?username=' + encodeURIComponent(u) + '&password=' + encodeURIComponent(p);
+    get(api + '&action=get_live_categories', function (cats, why) {
+      if (me !== run) return;
+      if (!cats || !cats.length) return log('Baixar a lista: NÃO (' + why + ')', 'n');
+      log('Baixar a lista: SIM, ' + cats.length + ' categorias', 's');
+      get(api + '&action=get_live_streams&category_id=' + cats[0].category_id, function (list, why2) {
+        if (me !== run) return;
+        if (!list || !list.length) return log('Abrir a categoria: NÃO (' + why2 + ')', 'n');
+        var base = s + '/live/' + encodeURIComponent(u) + '/' + encodeURIComponent(p) + '/' + list[0].stream_id;
+        log('Canal testado: ' + list[0].name);
+        play([base + '.ts', base + '.m3u8'], 0, me);
+      });
+    });
+  };
+})();
+</script></body></html>
