@@ -1,76 +1,131 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="apple-mobile-web-app-title" content="APTV"><title>APTV</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#0d1016;color:#fff;font-family:-apple-system,Arial,sans-serif;font-size:17px;padding:0 12px calc(24px + env(safe-area-inset-bottom))}
-header{position:sticky;top:0;background:#0d1016;padding:10px 0;z-index:2}
-input,select,button{font:inherit;color:#fff;background:#141a2b;border:1px solid #2a3150;border-radius:10px;padding:11px;-webkit-appearance:none}
-input,select{width:100%;margin-bottom:8px}.tabs{display:flex;gap:6px;margin-bottom:8px}.tabs button{flex:1}button.on{background:#fff;color:#10131a}
-.row{display:flex;gap:6px;margin-bottom:6px}.row a,.row .go{flex:1;display:block;background:#141a2b;border-radius:10px;padding:14px 12px;color:#fff;text-decoration:none;text-align:left;border:0;min-width:0;overflow-wrap:break-word}
-.row .st{width:52px;flex:none;font-size:22px;padding:0}.st.on{background:#141a2b;color:#ffc83d}
-#msg{color:#ffc83d;padding:6px 0}.hide{display:none!important}#login{padding-top:30px}#login button,.wide{width:100%}#out{margin-top:20px;color:#aab2cc}
+<meta name="theme-color" content="#0d1016"><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0d1016;color:#fff;font-family:-apple-system,"Roboto",Arial,sans-serif;font-size:17px;padding:0 max(14px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit;border:0;-webkit-appearance:none;background:none}
+header{position:sticky;top:0;background:rgba(13,16,22,.96);z-index:5;margin:0 -14px;padding:10px 14px 6px}
+.brand{font-weight:700;font-size:24px;letter-spacing:2px}#clock{float:right;color:#9aa3bd;line-height:30px}
+.strip{display:flex;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;margin-top:8px}.strip::-webkit-scrollbar{display:none}
+.tab,.chip{flex:none;padding:8px 15px;margin-right:6px;border-radius:30px;color:#9aa3bd}.tab.on{background:#fff;color:#10131a;font-weight:600}
+.chip{font-size:15px;background:rgba(255,255,255,.05)}.chip.on{background:rgba(255,255,255,.18);color:#fff}
+input{display:block;width:100%;background:#141a2b;border:2px solid #2a3150;border-radius:14px;padding:12px 14px;margin-bottom:10px}
+#q{margin:8px 0 4px;padding:9px 14px}
+#hero{margin:10px 0 4px;padding:20px 18px;border-radius:18px;background:linear-gradient(135deg,var(--tint,#1b2130),#0d1016 90%)}
+#heroTag{font-size:12px;letter-spacing:3px;color:#7aa2ff}#heroTitle{font-size:26px;font-weight:700;margin:6px 0 14px;overflow-wrap:break-word}
+.btn{display:inline-block;padding:11px 24px;border-radius:12px;background:#fff;color:#10131a;font-weight:700}
+h3{font-size:18px;font-weight:500;color:#dfe4f2;margin:18px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-gap:10px}.grid.port{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.card{position:relative;min-width:0;border-radius:14px;overflow:hidden;background:#1b2130;padding-top:57%}.port .card{padding-top:150%}
+.card .go{position:absolute;left:0;top:0;width:100%;height:100%;display:block;text-align:left;padding:0}
+.card .ini{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:700;color:rgba(255,255,255,.5)}
+.card img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;padding:10px 10px 26px}.port .card img{object-fit:cover;padding:0}
+.card .ct{position:absolute;left:0;right:0;bottom:0;padding:22px 8px 7px;font-size:13px;line-height:16px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.9));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{position:absolute;right:0;top:0;width:40px;height:40px;font-size:22px;color:rgba(255,255,255,.55);text-shadow:0 0 4px #000}.st.on{color:#ffc83d}
+.ep{display:block;width:100%;text-align:left;padding:15px 16px;margin-bottom:6px;border-radius:12px;background:rgba(255,255,255,.05);color:#dfe4f2;overflow-wrap:break-word}
+#msg{color:#ffc83d;padding:8px 0;text-align:center}.hide{display:none!important}
+#login{max-width:420px;margin:0 auto;padding-top:40px;text-align:center}#login h2{font-size:40px;letter-spacing:3px}#login .btn,.wide{width:100%;margin-top:6px}
+.wide{display:block;padding:13px;border-radius:12px;background:rgba(255,255,255,.12)}
 </style></head><body>
-<div id="login" class="hide"><h2>APTV</h2><input id="s" placeholder="Servidor" autocapitalize="off" autocorrect="off" inputmode="url"><input id="u" placeholder="Usuário" autocapitalize="off" autocorrect="off"><input id="p" type="password" placeholder="Senha"><button id="enter">Entrar</button></div>
+<div id="login" class="hide"><h2>APTV</h2><input id="s" placeholder="Servidor" autocapitalize="off" autocorrect="off" inputmode="url"><input id="u" placeholder="Usuário" autocapitalize="off" autocorrect="off"><input id="p" type="password" placeholder="Senha"><button id="enter" class="btn">Entrar</button></div>
 <div id="app" class="hide">
-<header><div class="tabs"><button id="live">Canais</button><button id="vod">Filmes</button><button id="series">Séries</button></div><select id="cat"></select><input id="q" type="search" placeholder="Buscar nesta categoria"></header>
-<div id="list"></div><button id="more" class="wide hide">Mostrar mais</button><button id="out" class="wide">Trocar conta</button></div>
+<header><span class="brand">APTV</span><span id="clock"></span><div class="strip"><button id="home" class="tab">Início</button><button id="live" class="tab">TV ao vivo</button><button id="vod" class="tab">Filmes</button><button id="series" class="tab">Séries</button><button id="cfg" class="tab">Config</button></div></header>
+<div id="hero" class="hide"></div><div id="cat" class="strip"></div><input id="q" type="search" placeholder="Buscar nesta categoria">
+<div id="list"></div><button id="more" class="wide hide">Mostrar mais</button></div>
 <div id="msg"></div>
 <script>
 (function () {
-  var VERSION = '1.0';
+  var VERSION = '1.1';
   function $(id) { return document.getElementById(id); }
   function read(k, d) { try { var x = JSON.parse(localStorage.getItem(k)); return x == null ? d : x; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   var FAV = { live: 'aptv_lite_favs', vod: 'aptv_lite_favs_vod', series: 'aptv_lite_favs_series' };
+  var NAME = { live: 'TV ao vivo', vod: 'Filmes', series: 'Séries' };
   var acc = read('aptv_lite_acc', {}), st = read('aptv_ios', { mode: 'live', cat: {} });
-  var items = [], show = null, shown = 100, req = 0;
+  var tab = 'home', cat = null, items = [], show = null, shown = 90, req = 0;
   // a página é https, então o servidor também precisa ser usado por https
+  function secure(u) { return location.protocol === 'https:' ? String(u).replace(/^http:/i, 'https:') : String(u); }
   function base() { return (location.protocol === 'https:' ? 'https://' : 'http://') + acc.s.replace(/^https?:\/\//i, ''); }
   function api(extra, cb) {
     fetch(base() + '/player_api.php?username=' + encodeURIComponent(acc.u) + '&password=' + encodeURIComponent(acc.p) + extra)
       .then(function (r) { return r.json(); }).then(cb, function () { cb(null); });
   }
   function link(kind, id, ext) { return base() + '/' + kind + '/' + encodeURIComponent(acc.u) + '/' + encodeURIComponent(acc.p) + '/' + id + '.' + ext; }
-  function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
-  function favs() { return read(FAV[st.mode], []); }
+  function href(c) { return c.mode === 'ep' ? link('series', c.id, c.ext || 'mp4') : c.mode === 'vod' ? link('movie', c.id, c.ext || 'mp4') : link('live', c.id, 'm3u8'); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function favs(m) { return read(FAV[m], []).map(function (f) { f.mode = m; return f; }); }
   function favAt(list, id) { for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return i; return -1; }
-
-  function render() {
-    var q = $('q').value.toLowerCase(), f = favs(), box = $('list'), n = 0, total = 0;
-    box.textContent = '';
-    if (show) { var back = el('div', '', 'row'), b = el('button', '‹ Voltar às séries', 'go'); b.onclick = function () { show = null; load(); }; back.appendChild(b); box.appendChild(back); }
-    items.forEach(function (c) {
-      if (q && c.name.toLowerCase().indexOf(q) < 0) return;
-      if (++total > shown) return;
-      var row = el('div', '', 'row'), a;
-      if (st.mode === 'series' && !show) { a = el('button', c.name, 'go'); a.onclick = function () { episodes(c); }; }
-      else {
-        a = el('a', c.name);
-        a.href = show ? link('series', c.id, c.ext || 'mp4') : st.mode === 'vod' ? link('movie', c.id, c.ext || 'mp4') : link('live', c.id, 'm3u8');
-        if (c.ext && !/^(mp4|m4v|mov)$/i.test(c.ext) && st.mode !== 'live') a.textContent = c.name + ' (.' + c.ext + ', pode não abrir)';
-      }
-      row.appendChild(a);
-      if (!show) {
-        var on = favAt(f, c.id) >= 0, s = el('button', on ? '★' : '☆', 'st' + (on ? ' on' : ''));
-        s.setAttribute('aria-label', 'Favorito');
-        s.onclick = function () { var l = favs(), i = favAt(l, c.id); if (i >= 0) l.splice(i, 1); else l.push({ id: c.id, name: c.name, ext: c.ext }); write(FAV[st.mode], l); if ($('cat').value === 'fav') items = l; render(); };
-        row.appendChild(s);
-      }
-      box.appendChild(row);
-    });
-    $('more').classList.toggle('hide', total <= shown);
-    if (!total && $('msg').textContent === '') $('msg').textContent = items.length ? 'Nada encontrado' : 'Nada aqui ainda';
+  function color(name) { var h = 0, i; for (i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360; return 'hsl(' + h + ',32%,24%)'; }
+  function odd(c) { return c.mode !== 'live' && c.ext && !/^(mp4|m4v|mov)$/i.test(c.ext) ? ' (.' + c.ext + ', pode não abrir)' : ''; }
+  function remember(c) {
+    var l = read('aptv_ios_recents', []).filter(function (r) { return !(r.mode === c.mode && String(r.id) === String(c.id)); });
+    l.unshift({ mode: c.mode, id: c.id, name: c.full || c.name, ext: c.ext, icon: c.icon });
+    write('aptv_ios_recents', l.slice(0, 12));
   }
-  function load() {
-    var me = ++req, id = $('cat').value, m = st.mode;
-    show = null; items = []; shown = 100; $('list').textContent = ''; $('more').classList.add('hide');
-    st.cat[m] = id; write('aptv_ios', st);
-    if (id === 'fav') { items = favs(); $('msg').textContent = ''; return render(); }
+  // elemento que abre o item: link direto para o vídeo, ou botão para a série
+  function opener(c, cls) {
+    var a;
+    if (c.mode === 'series') { a = el('button', cls); a.onclick = function () { if (tab !== 'series') setTab('series', function () { episodes(c); }); else episodes(c); }; }
+    else { a = el('a', cls); a.href = href(c); a.addEventListener('click', function () { remember(c); }); }
+    return a;
+  }
+  function card(c) {
+    var box = el('div', 'card'), a = opener(c, 'go'), ini = el('span', 'ini', (c.name.replace(/[^0-9A-Za-zÀ-ÿ]/g, '').charAt(0) || '?').toUpperCase());
+    ini.style.background = color(c.name); a.appendChild(ini);
+    if (c.icon) { var im = el('img'); im.loading = 'lazy'; im.alt = ''; im.onload = function () { ini.textContent = ''; }; im.onerror = function () { im.remove(); }; im.src = secure(c.icon); a.appendChild(im); }
+    a.appendChild(el('span', 'ct', c.name + odd(c))); box.appendChild(a);
+    var on = favAt(favs(c.mode), c.id) >= 0, s = el('button', 'st' + (on ? ' on' : ''), on ? '★' : '☆');
+    s.setAttribute('aria-label', 'Favorito');
+    s.onclick = function () {
+      var l = favs(c.mode), i = favAt(l, c.id);
+      if (i >= 0) l.splice(i, 1); else l.push({ id: c.id, name: c.name, ext: c.ext, icon: c.icon });
+      write(FAV[c.mode], l); if (cat === 'fav' && tab !== 'home') items = favs(tab); render();
+    };
+    box.appendChild(s); return box;
+  }
+  function grid(list, port) { var g = el('div', 'grid' + (port ? ' port' : '')); list.forEach(function (c) { g.appendChild(card(c)); }); return g; }
+  function hero(c) {
+    var h = $('hero'); h.textContent = ''; h.classList.toggle('hide', !c); if (!c) return;
+    h.style.setProperty('--tint', color(c.name));
+    var tag = el('div', '', 'CONTINUAR ASSISTINDO'); tag.id = 'heroTag'; h.appendChild(tag);
+    var title = el('div', '', c.name); title.id = 'heroTitle'; h.appendChild(title);
+    var b = el('a', 'btn', '▶ Assistir'); b.href = href(c); h.appendChild(b);
+  }
+  function home() {
+    var box = $('list'), rec = read('aptv_ios_recents', []);
+    box.textContent = ''; $('msg').textContent = ''; hero(rec[0]);
+    function row(title, list, port) { if (!list.length) return; box.appendChild(el('h3', '', title)); box.appendChild(grid(list, port)); }
+    row('Continuar assistindo', rec.filter(function (r) { return r.mode !== 'ep'; }).slice(0, 6));
+    row('Canais favoritos', favs('live'));
+    row('Filmes favoritos', favs('vod'), true);
+    row('Séries favoritas', favs('series'), true);
+    if (!box.firstChild && !rec.length) $('msg').textContent = 'Seus favoritos e os últimos assistidos aparecem aqui';
+  }
+  function render() {
+    if (tab === 'home') return home();
+    var q = $('q').value.toLowerCase(), box = $('list'), list;
+    box.textContent = '';
+    list = items.filter(function (c) { return !q || c.name.toLowerCase().indexOf(q) >= 0; });
+    if (show) {
+      var back = el('button', 'ep', '‹ Voltar às séries'); back.onclick = function () { show = null; load(cat); }; box.appendChild(back);
+      box.appendChild(el('h3', '', show.name));
+      list.slice(0, shown).forEach(function (c) { var a = opener(c, 'ep'); a.textContent = c.name + odd(c); box.appendChild(a); });
+    } else box.appendChild(grid(list.slice(0, shown), tab !== 'live'));
+    $('more').classList.toggle('hide', list.length <= shown);
+    if (!list.length && !$('msg').textContent) $('msg').textContent = items.length ? 'Nada encontrado' : 'Nada aqui ainda. Toque na ☆ para favoritar.';
+  }
+  function load(id) {
+    var me = ++req, m = tab;
+    cat = String(id); show = null; items = []; shown = 90; $('list').textContent = ''; $('more').classList.add('hide');
+    st.cat[m] = cat; write('aptv_ios', st);
+    [].forEach.call($('cat').children, function (b) { b.classList.toggle('on', b.getAttribute('data-id') === cat); });
+    if (cat === 'fav') { items = favs(m); $('msg').textContent = ''; return render(); }
     $('msg').textContent = 'Carregando…';
     var action = m === 'live' ? 'get_live_streams' : m === 'vod' ? 'get_vod_streams' : 'get_series';
-    api('&action=' + action + '&category_id=' + encodeURIComponent(id), function (d) {
+    api('&action=' + action + '&category_id=' + encodeURIComponent(cat), function (d) {
       if (me !== req) return;
       if (!d || !d.length) { $('msg').textContent = 'Não consegui abrir esta categoria'; return; }
-      items = d.map(function (x) { return { id: m === 'series' ? x.series_id : x.stream_id, name: String(x.name), ext: x.container_extension }; });
+      items = d.map(function (x) { return { mode: m, id: m === 'series' ? x.series_id : x.stream_id, name: String(x.name), ext: x.container_extension, icon: x.stream_icon || x.cover || '' }; });
       $('msg').textContent = ''; render();
     });
   }
@@ -79,25 +134,33 @@ input,select{width:100%;margin-bottom:8px}.tabs{display:flex;gap:6px;margin-bott
     api('&action=get_series_info&series_id=' + encodeURIComponent(serie.id), function (d) {
       if (me !== req) return;
       var out = [], all = d && d.episodes ? d.episodes : {};
-      Object.keys(all).forEach(function (k) { all[k].forEach(function (e) { out.push({ id: e.id, season: +e.season || +k, num: +e.episode_num, ext: e.container_extension, title: e.title || '' }); }); });
+      Object.keys(all).forEach(function (k) { all[k].forEach(function (e) { out.push({ mode: 'ep', id: e.id, season: +e.season || +k, num: +e.episode_num, ext: e.container_extension, title: e.title || '', icon: serie.icon }); }); });
       if (!out.length) { $('msg').textContent = 'Não achei episódios'; return; }
       out.sort(function (a, b) { return a.season - b.season || a.num - b.num; });
-      out.forEach(function (e) { e.name = 'T' + e.season + ' E' + e.num + ' · ' + e.title; });
-      show = serie; items = out; shown = 100; $('q').value = ''; $('msg').textContent = ''; render(); scrollTo(0, 0);
+      out.forEach(function (e) { e.name = 'T' + e.season + ' E' + e.num + ' · ' + e.title; e.full = serie.name + ' · T' + e.season + ' E' + e.num; });
+      show = serie; items = out; shown = 90; $('q').value = ''; $('msg').textContent = ''; render(); scrollTo(0, 0);
     });
   }
-  function setMode(m, fail) {
-    var me = ++req; $('msg').textContent = 'Carregando…';
-    api('&action=get_' + m + '_categories', function (d) {
+  function shell(t) {
+    tab = t; show = null; $('q').value = ''; $('msg').textContent = ''; $('more').classList.add('hide');
+    ['home', 'live', 'vod', 'series'].forEach(function (x) { $(x).classList.toggle('on', x === t); });
+    $('cat').classList.toggle('hide', t === 'home'); $('q').classList.toggle('hide', t === 'home');
+    $('login').classList.add('hide'); $('app').classList.remove('hide'); hero(null); scrollTo(0, 0);
+  }
+  function setTab(t, then) {
+    var me = ++req;
+    if (t === 'home') { shell(t); return home(); }
+    $('msg').textContent = 'Carregando…';
+    api('&action=get_' + t + '_categories', function (d) {
       if (me !== req) return;
-      if (!d || !d.length) { $('msg').textContent = 'Não consegui carregar'; if (fail) fail(); return; }
-      st.mode = m; $('q').value = '';
-      ['live', 'vod', 'series'].forEach(function (x) { $(x).className = x === m ? 'on' : ''; });
-      var sel = $('cat'); sel.textContent = '';
-      [{ category_id: 'fav', category_name: '★ Favoritos' }].concat(d).forEach(function (c) { var o = el('option', c.category_name); o.value = c.category_id; sel.appendChild(o); });
-      sel.value = st.cat[m] || (favs().length ? 'fav' : String(d[0].category_id));
-      if (!sel.value) sel.value = String(d[0].category_id);
-      $('login').classList.add('hide'); $('app').classList.remove('hide'); write('aptv_lite_acc', acc); load();
+      if (!d || !d.length) { $('msg').textContent = 'Não consegui carregar'; return; }
+      shell(t); st.mode = t;
+      var strip = $('cat'); strip.textContent = '';
+      var all = [{ category_id: 'fav', category_name: '★ Favoritos' }].concat(d);
+      all.forEach(function (c) { var b = el('button', 'chip', c.category_name); b.setAttribute('data-id', String(c.category_id)); b.onclick = function () { $('q').value = ''; load(c.category_id); }; strip.appendChild(b); });
+      var want = st.cat[t] || (favs(t).length ? 'fav' : String(d[0].category_id));
+      if (!all.some(function (c) { return String(c.category_id) === want; })) want = String(d[0].category_id);
+      if (then) { load(d[0].category_id); then(); } else load(want);
     });
   }
   function askLogin() { $('app').classList.add('hide'); $('login').classList.remove('hide'); $('s').value = acc.s || ''; $('u').value = acc.u || ''; $('p').value = acc.p || ''; }
@@ -105,14 +168,24 @@ input,select{width:100%;margin-bottom:8px}.tabs{display:flex;gap:6px;margin-bott
     acc = { s: $('s').value.trim().replace(/\/+$/, ''), u: $('u').value.trim(), p: $('p').value.trim() };
     if (!acc.s || !acc.u || !acc.p) { $('msg').textContent = 'Preencha os três campos'; return; }
     if (!/^https?:\/\//i.test(acc.s)) acc.s = 'https://' + acc.s;
-    setMode('live');
+    $('msg').textContent = 'Entrando…';
+    api('&action=get_live_categories', function (d) {
+      if (!d || !d.length) { $('msg').textContent = 'Não entrou. Confira os dados.'; return; }
+      write('aptv_lite_acc', acc); setTab('home');
+    });
   };
-  ['live', 'vod', 'series'].forEach(function (m) { $(m).onclick = function () { setMode(m); }; });
-  $('cat').onchange = load;
-  $('q').oninput = function () { shown = 100; $('msg').textContent = ''; render(); };
-  $('more').onclick = function () { shown += 100; render(); };
-  $('out').onclick = function () { ['aptv_lite_acc', 'aptv_ios', FAV.live, FAV.vod, FAV.series].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); location.reload(); };
-  document.title = 'APTV'; console.log('APTV iPhone ' + VERSION);
-  if (acc.s && acc.u && acc.p) setMode(st.mode, askLogin); else askLogin();
+  ['home', 'live', 'vod', 'series'].forEach(function (t) { $(t).onclick = function () { setTab(t); }; });
+  $('cfg').onclick = function () {
+    if (!confirm('Trocar de conta? Os favoritos deste iPhone serão apagados.')) return;
+    ['aptv_lite_acc', 'aptv_ios', 'aptv_ios_recents', FAV.live, FAV.vod, FAV.series].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); location.reload();
+  };
+  $('q').oninput = function () { shown = 90; $('msg').textContent = ''; render(); };
+  $('more').onclick = function () { shown += 90; render(); };
+  // ao voltar do player, o Início mostra o que acabou de ser assistido
+  addEventListener('pageshow', function () { if (tab === 'home' && !$('app').classList.contains('hide')) home(); });
+  function clock() { var d = new Date(); $('clock').textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  clock(); setInterval(clock, 20000);
+  console.log('APTV iPhone ' + VERSION);
+  if (acc.s && acc.u && acc.p) setTab('home'); else askLogin();
 })();
 </script></body></html>
