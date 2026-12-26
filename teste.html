@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>APTV · Teste da TV</title>
+<style>body{background:#0d1016;color:#fff;font-family:Arial,sans-serif;font-size:26px;margin:30px}h1{margin:0 0 16px}
+table{border-collapse:collapse;width:100%}td{padding:7px 10px;border-bottom:1px solid #2a3150}.s{color:#5dff9a}.n{color:#ff8a8a}
+#res{font-size:30px;margin:18px 0;color:#ffc83d}#ua{font-size:18px;color:#9aa3bd;word-break:break-all}</style></head>
+<body><h1>APTV · Teste da TV</h1><div id="res">Se esta frase não mudar, o navegador não roda JavaScript.</div><table id="t"></table><p id="ua"></p>
+<script>
+(function () {
+  function ok(f) { try { return !!f(); } catch (e) { return false; } }
+  var v = document.createElement('video');
+  var mse = window.MediaSource || window.WebKitMediaSource;
+  var tests = [
+    ['Guardar dados (listas e favoritos)', ok(function () { localStorage.setItem('t', '1'); return localStorage.getItem('t') === '1'; })],
+    ['Guardar a lista grande (IndexedDB)', ok(function () { return window.indexedDB; })],
+    ['Baixar listas (XMLHttpRequest)', ok(function () { return window.XMLHttpRequest; })],
+    ['Tocar vídeo (elemento video)', ok(function () { return v.canPlayType; })],
+    ['Vídeo H.264', ok(function () { return v.canPlayType('video/mp4; codecs="avc1.4d401f"'); })],
+    ['Canais .m3u8 direto', ok(function () { return v.canPlayType('application/vnd.apple.mpegurl') || v.canPlayType('application/x-mpegURL'); })],
+    ['Canais .ts direto', ok(function () { return v.canPlayType('video/mp2t'); })],
+    ['Player auxiliar (MediaSource)', ok(function () { return mse && mse.isTypeSupported('video/mp4; codecs="avc1.4d401f,mp4a.40.2"'); })]
+  ];
+  var h = '';
+  for (var i = 0; i < tests.length; i++) h += '<tr><td>' + tests[i][0] + '</td><td class="' + (tests[i][1] ? 's">SIM' : 'n">NÃO') + '</td></tr>';
+  document.getElementById('t').innerHTML = h;
+  document.getElementById('ua').appendChild(document.createTextNode(navigator.userAgent));
+  var toca = tests[3][1] && (tests[5][1] || tests[6][1] || tests[7][1]);
+  document.getElementById('res').innerHTML = tests[0][1] && toca ? 'Vale a pena tentar. Mande uma foto desta tela.' : 'Difícil de rodar. Mande uma foto desta tela mesmo assim.';
+})();
+</script></body></html>
