@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>APTV Lite</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0d1016;color:#fff;font-family:Arial,sans-serif;font-size:1.65vw}
+button,input{font-family:inherit;font-size:inherit;color:#fff;background:#141a2b;border:3px solid #2a3150;border-radius:8px;cursor:pointer}
+button:focus,input:focus,button:hover{border-color:#7aa2ff;outline:none;background:#243056}
+button.on{background:#fff;color:#10131a}
+#top{position:absolute;left:2%;right:2%;top:2%;height:8%}#top b{font-size:2.4vw;margin-right:2%}#top button{padding:.4em 1em;margin-right:1%}
+.col{position:absolute;top:12%;bottom:2%}#cats{left:2%;width:23%}#chs{left:26%;width:31%}
+.list button{display:block;width:100%;height:8.4%;margin-bottom:1%;text-align:left;padding:0 .7em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list{height:88%}.pg{height:10%}.pg button{width:32%;height:100%}.pg span{display:inline-block;width:36%;text-align:center}
+#side{position:absolute;left:58%;right:2%;top:12%}
+#box{position:relative;width:100%;height:23vw;background:#000;border-radius:8px}video{width:100%;height:100%;background:#000}
+#cover{position:absolute;left:0;top:0;width:100%;height:100%;cursor:pointer}
+#now{margin:.6em 0;font-size:2vw}#msg{color:#ffc83d;min-height:1.4em;margin-bottom:.6em}
+#bar button{padding:.5em .9em;margin:0 .4em .4em 0}
+body.full #box{position:fixed;left:0;top:0;width:100%;height:100%;z-index:5;border-radius:0}
+body.full #bar{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:1em;background:rgba(0,0,0,.75);text-align:center;display:none}
+body.full.show #bar{display:block}
+body.full #now,body.full #msg{position:fixed;left:2%;z-index:6;text-shadow:0 0 6px #000;display:none}
+body.full #now{top:2%}body.full #msg{top:9%}body.full.show #now,body.full.show #msg{display:block}
+#login{position:fixed;left:0;top:0;width:100%;height:100%;background:#0d1016;z-index:10;text-align:center;padding-top:5%}
+#login input{display:block;width:44%;margin:0 auto .6em;padding:.5em}#login button{padding:.5em 2.4em}#lm{color:#ff8a8a;margin-top:1em}
+.hide{display:none!important}
+</style></head><body>
+<div id="top"><b>APTV Lite</b><button id="qual"></button><button id="out">Trocar conta</button></div>
+<div id="cats" class="col"><div class="list" id="catList"></div><div class="pg"><button id="catPrev">&lt;</button><span id="catPg"></span><button id="catNext">&gt;</button></div></div>
+<div id="chs" class="col"><div class="list" id="chList"></div><div class="pg"><button id="chPrev">&lt;</button><span id="chPg"></span><button id="chNext">&gt;</button></div></div>
+<div id="side"><div id="box"><video id="v"></video><div id="cover"></div></div><div id="now">Escolha um canal</div><div id="msg"></div>
+<div id="bar"><button id="full">Tela cheia</button><button id="up">Canal anterior</button><button id="down">Próximo canal</button><button id="fav">Favoritar</button></div></div>
+<div id="login"><h1>APTV Lite</h1><input id="s" placeholder="Servidor, ex.: http://servidor.com"><input id="u" placeholder="Usuário"><input id="p" type="password" placeholder="Senha"><button id="enter">Entrar</button><div id="lm"></div></div>
+<script>
+(function () {
+  var VERSION = '1.0', PER = 9;
+  function $(id) { return document.getElementById(id); }
+  function read(k, d) { try { var x = JSON.parse(localStorage.getItem(k)); return x == null ? d : x; } catch (e) { return d; } }
+  function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var acc = read('aptv_lite_acc', null) || read('aptv_teste', null) || {};
+  var favs = read('aptv_lite_favs', []), sdOnly = read('aptv_lite_sd', true);
+  var cats = [], all = [], chs = [], cur = null, queue = [], at = -1, catPage = 0, chPage = 0, req = 0;
+
+  function api(extra, cb) {
+    var x = new XMLHttpRequest();
+    try {
+      x.open('GET', acc.s + '/player_api.php?username=' + encodeURIComponent(acc.u) + '&password=' + encodeURIComponent(acc.p) + extra, true);
+      x.timeout = 30000;
+      x.onload = function () { var d = null; try { d = JSON.parse(x.responseText); } catch (e) {} cb(d); };
+      x.onerror = x.ontimeout = function () { cb(null); };
+      x.send();
+    } catch (e) { cb(null); }
+  }
+  function btn(text, fn, on) { var b = document.createElement('button'); b.textContent = text; b.onclick = fn; if (on) b.className = 'on'; return b; }
+  function isFav(id) { for (var i = 0; i < favs.length; i++) if (favs[i].id === id) return i; return -1; }
+
+  // lista em páginas: serve para o ponteiro e para as setas, e gasta pouca memória
+  function draw(box, label, items, page, name, pick, selected) {
+    var pages = Math.max(1, Math.ceil(items.length / PER)), i, focus = null;
+    page = Math.max(0, Math.min(page, pages - 1));
+    var had = $(box).contains(document.activeElement) ? document.activeElement.getAttribute('data-i') : null;
+    $(box).innerHTML = '';
+    for (i = page * PER; i < Math.min(items.length, (page + 1) * PER); i++) (function (i) {
+      var b = btn(name(items[i]), function () { pick(i); }, selected(items[i]));
+      b.setAttribute('data-i', i); $(box).appendChild(b);
+      if (String(i) === had) focus = b;
+    })(i);
+    if (focus) focus.focus();
+    $(label).textContent = (page + 1) + ' / ' + pages;
+    return page;
+  }
+  var openCat = null;
+  function drawCats() { catPage = draw('catList', 'catPg', cats, catPage, function (c) { return c.category_name; }, function (i) { open(cats[i]); }, function (c) { return c === openCat; }); }
+  function drawChs() { chPage = draw('chList', 'chPg', chs, chPage, function (c) { return (isFav(c.id) >= 0 ? '★ ' : '') + c.name; }, function (i) { queue = chs; play(i); }, function (c) { return cur && c.id === cur.id; }); }
+  function filter() {
+    var sd = [], i;
+    for (i = 0; i < all.length; i++) if (!/(^|[^A-Za-z0-9])(HD|FHD|UHD|4K)([^A-Za-z0-9]|$)/i.test(all[i].name)) sd.push(all[i]);
+    chs = sdOnly && sd.length && openCat.category_id !== 'fav' ? sd : all;
+    $('qual').textContent = sdOnly ? 'Qualidade: só SD' : 'Qualidade: todas';
+  }
+  function open(c) {
+    openCat = c; var me = ++req; drawCats(); chPage = 0;
+    if (c.category_id === 'fav') { all = favs.slice(); filter(); drawChs(); if (!all.length) $('msg').textContent = 'Nenhum favorito ainda'; return; }
+    $('chList').textContent = 'Carregando…';
+    api('&action=get_live_streams&category_id=' + encodeURIComponent(c.category_id), function (list) {
+      if (me !== req) return;
+      if (!list || !list.length) { $('chList').textContent = 'Não consegui abrir. Selecione de novo.'; chs = []; return; }
+      all = []; for (var i = 0; i < list.length; i++) all.push({ id: list[i].stream_id, name: String(list[i].name) });
+      filter(); drawChs();
+    });
+  }
+
+  // player: se a imagem parar por 10 s, reconecta; se não abrir, tenta o outro formato
+  var v = $('v'), ext = 'm3u8', last = -1, stuck = 0, fails = 0;
+  function start() {
+    last = -1; stuck = 0;
+    try { v.pause(); v.removeAttribute('src'); v.load(); v.src = acc.s + '/live/' + encodeURIComponent(acc.u) + '/' + encodeURIComponent(acc.p) + '/' + cur.id + '.' + ext; v.load(); v.play(); } catch (e) {}
+  }
+  function play(i) {
+    if (!queue.length) return;
+    at = (i + queue.length) % queue.length; cur = queue[at]; ext = 'm3u8'; fails = 0;
+    $('now').textContent = cur.name; $('msg').textContent = 'Abrindo…';
+    $('fav').textContent = isFav(cur.id) >= 0 ? 'Tirar dos favoritos' : 'Favoritar';
+    write('aptv_lite_last', cur); if (queue === chs) { chPage = Math.floor(at / PER); } drawChs(); start();
+  }
+  setInterval(function () {
+    if (!cur) return;
+    if (v.currentTime !== last && v.currentTime > 0) { last = v.currentTime; stuck = 0; fails = 0; $('msg').textContent = ''; return; }
+    if (++stuck < 10) return;
+    if (++fails >= 2) { ext = ext === 'm3u8' ? 'ts' : 'm3u8'; fails = 0; }
+    $('msg').textContent = 'Reconectando…'; start();
+  }, 1000);
+
+  var hideT = null;
+  function showBar() { document.body.classList.add('show'); clearTimeout(hideT); hideT = setTimeout(function () { document.body.classList.remove('show'); }, 5000); }
+  function full(on) { document.body.classList.toggle('full', on); $('full').textContent = on ? 'Voltar' : 'Tela cheia'; if (on) showBar(); else { document.body.classList.remove('show'); drawChs(); } }
+  function isFull() { return document.body.classList.contains('full'); }
+  $('cover').onclick = function () { if (!cur) return; if (isFull()) showBar(); else full(true); };
+  $('full').onclick = function () { full(!isFull()); };
+  $('up').onclick = function () { play(at - 1); if (isFull()) showBar(); };
+  $('down').onclick = function () { play(at + 1); if (isFull()) showBar(); };
+  $('fav').onclick = function () {
+    if (!cur) return;
+    var i = isFav(cur.id); if (i >= 0) favs.splice(i, 1); else favs.push({ id: cur.id, name: cur.name });
+    write('aptv_lite_favs', favs); $('fav').textContent = i >= 0 ? 'Favoritar' : 'Tirar dos favoritos';
+    if (openCat && openCat.category_id === 'fav') { all = favs.slice(); filter(); }
+    drawChs(); if (isFull()) showBar();
+  };
+  $('catPrev').onclick = function () { catPage--; drawCats(); };
+  $('catNext').onclick = function () { catPage++; drawCats(); };
+  $('chPrev').onclick = function () { chPage--; drawChs(); };
+  $('chNext').onclick = function () { chPage++; drawChs(); };
+  $('qual').onclick = function () { sdOnly = !sdOnly; write('aptv_lite_sd', sdOnly); if (openCat) { filter(); chPage = 0; drawChs(); } else $('qual').textContent = sdOnly ? 'Qualidade: só SD' : 'Qualidade: todas'; };
+
+  function login() {
+    var s = $('s').value.replace(/^\s+|\s+$/g, '').replace(/\/+$/, '');
+    acc = { s: s && !/^https?:\/\//i.test(s) ? 'http://' + s : s, u: $('u').value.replace(/\s/g, ''), p: $('p').value.replace(/^\s+|\s+$/g, '') };
+    if (!acc.s || !acc.u || !acc.p) { $('lm').textContent = 'Preencha os três campos'; return; }
+    $('lm').textContent = 'Entrando…';
+    api('&action=get_live_categories', function (d) {
+      if (!d || !d.length) { $('lm').textContent = 'Não entrou. Confira o servidor, o usuário e a senha.'; return; }
+      write('aptv_lite_acc', acc);
+      cats = [{ category_id: 'fav', category_name: '★ Favoritos' }].concat(d);
+      $('login').className = 'hide'; open(favs.length ? cats[0] : cats[1]);
+    });
+  }
+  $('enter').onclick = login;
+  $('out').onclick = function () {
+    try { localStorage.removeItem('aptv_lite_acc'); localStorage.removeItem('aptv_teste'); localStorage.removeItem('aptv_lite_favs'); } catch (e) {}
+    location.reload();
+  };
+
+  // setas e OK do controle, quando a TV enviar essas teclas para a página
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode, a = document.activeElement, typing = a && a.tagName === 'INPUT';
+    if (k === 27 || k === 461 || k === 10009 || (k === 8 && !typing)) { if (isFull()) { e.preventDefault(); full(false); } return; }
+    if (isFull()) {
+      if (k === 38) { e.preventDefault(); $('down').onclick(); }
+      else if (k === 40) { e.preventDefault(); $('up').onclick(); }
+      else if (k === 13 || k === 37 || k === 39) { e.preventDefault(); showBar(); }
+      return;
+    }
+    if (k < 37 || k > 40 || (typing && (k === 37 || k === 39))) { if (k === 13 && typing) login(); return; }
+    var els = [].slice.call(document.querySelectorAll($('login').className ? 'button,input' : '#login input,#login button')).filter(function (x) { return x.offsetWidth && ($('login').className ? !$('login').contains(x) : true); });
+    e.preventDefault();
+    if (els.indexOf(a) < 0) { if (els[0]) els[0].focus(); return; }
+    var r = a.getBoundingClientRect(), best = null, score = 1e9;
+    els.forEach(function (x) {
+      var q = x.getBoundingClientRect(), dx = q.left + q.width / 2 - r.left - r.width / 2, dy = q.top + q.height / 2 - r.top - r.height / 2;
+      var w = k === 37 || k === 39 ? 6 : 3, main = k === 37 ? -dx : k === 39 ? dx : k === 38 ? -dy : dy, side = Math.abs(k === 37 || k === 39 ? dy : dx);
+      if (x !== a && main > 4 && main + side * w < score) { score = main + side * w; best = x; }
+    });
+    if (best) best.focus();
+  });
+
+  $('s').value = acc.s || ''; $('u').value = acc.u || ''; $('p').value = acc.p || '';
+  $('qual').textContent = sdOnly ? 'Qualidade: só SD' : 'Qualidade: todas';
+  document.title = 'APTV Lite ' + VERSION;
+  if (acc.s && acc.u && acc.p) login(); else $('s').focus();
+})();
+</script></body></html>
