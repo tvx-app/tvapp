@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>APTV · Teste iPhone</title>
+<style>body{background:#0d1016;color:#fff;font-family:-apple-system,Arial,sans-serif;font-size:17px;margin:16px}video{width:100%;background:#000;aspect-ratio:16/9}
+a{display:block;background:#fff;color:#10131a;text-align:center;padding:14px;border-radius:10px;margin:12px 0;text-decoration:none}#log{line-height:1.7;color:#ffc83d}</style></head>
+<body><h2>APTV · Teste iPhone</h2><video id="v" controls playsinline></video>
+<p>Toque no ▶ do vídeo.</p><div id="log"></div><div id="links"></div>
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function log(t) { var d = document.createElement('div'); d.textContent = t; $('log').appendChild(d); }
+  var acc = null;
+  try { acc = JSON.parse(localStorage.getItem('aptv_lite_acc')); } catch (e) {}
+  if (!acc) return log('Entre primeiro no tv.html, neste iPhone, com o servidor começando por https://');
+  var host = acc.s.replace(/^https?:\/\//i, ''), who = encodeURIComponent(acc.u) + '/' + encodeURIComponent(acc.p);
+  var api = 'https://' + host + '/player_api.php?username=' + encodeURIComponent(acc.u) + '&password=' + encodeURIComponent(acc.p);
+  function get(extra, cb) { fetch(api + extra).then(function (r) { return r.json(); }).then(cb).catch(function () { log('Não consegui baixar a lista por https'); }); }
+  get('&action=get_live_categories', function (c) {
+    get('&action=get_live_streams&category_id=' + c[0].category_id, function (l) {
+      var ch = l.filter(function (x) { return /\bSD\b/i.test(x.name); })[0] || l[0];
+      var path = host + '/live/' + who + '/' + ch.stream_id + '.m3u8';
+      log('Canal: ' + ch.name);
+      var v = $('v'), said = {};
+      function once(t) { if (!said[t]) { said[t] = 1; log(t); } }
+      v.addEventListener('playing', function () { once('1) Dentro da página: TOCOU'); });
+      v.addEventListener('error', function () { once('1) Dentro da página: erro ' + (v.error ? v.error.code : '?')); });
+      v.src = 'https://' + path;
+      [['2) Abrir canal direto (https)', 'https://'], ['3) Abrir canal direto (http)', 'http://']].forEach(function (o) {
+        var a = document.createElement('a'); a.textContent = o[0]; a.href = o[1] + path; $('links').appendChild(a);
+      });
+    });
+  });
+})();
+</script></body></html>
