@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>APTV · Teste de teclas</title>
+<style>body{background:#0d1016;color:#fff;font-family:Arial,sans-serif;font-size:28px;margin:30px;cursor:none}#l div{padding:4px 0;color:#5dff9a}</style></head>
+<body><h1>Teste de teclas</h1>
+<p>Aperte no controle: setas, OK, voltar, números, canal + e -, e os botões coloridos.</p><div id="l">Nenhuma tecla recebida ainda</div>
+<script>
+(function () {
+  var l = document.getElementById('l'), n = 0;
+  function show(e) {
+    if (!n) l.innerHTML = '';
+    var d = document.createElement('div');
+    d.appendChild(document.createTextNode((++n) + '. ' + e.type + ': código ' + (e.keyCode || e.which) + (e.key ? ' (' + e.key + ')' : '')));
+    l.insertBefore(d, l.firstChild);
+    while (l.children.length > 14) l.removeChild(l.lastChild);
+    e.preventDefault();
+  }
+  document.addEventListener('keydown', show, true);
+})();
+</script></body></html>
