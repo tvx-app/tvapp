@@ -5,12 +5,19 @@
 input:focus,button:focus{border-color:#7aa2ff;outline:3px solid #7aa2ff}button{font-size:24px;padding:12px 30px;background:#fff;color:#10131a;border:3px solid #fff}
 video{float:left;width:640px;height:360px;background:#000}#log{clear:both;padding-top:16px;line-height:1.6}.s{color:#5dff9a}.n{color:#ff8a8a}</style></head>
 <body><h1>APTV · Teste de canal</h1>
-<div class="f"><input id="s" placeholder="Servidor, ex.: http://servidor.com"><input id="u" placeholder="Usuário"><input id="p" type="password" placeholder="Senha"><button id="b">Testar .m3u8</button> <button id="b2">Testar .ts</button></div>
+<div class="f"><input id="s" placeholder="Servidor, ex.: http://servidor.com"><input id="u" placeholder="Usuário"><input id="p" type="password" placeholder="Senha"><button id="q" style="display:block;margin-bottom:12px">Qualidade: SD</button><button id="b">Testar .m3u8</button> <button id="b2">Testar .ts</button></div>
 <video id="v" controls></video><div id="st" style="clear:both;padding-top:14px;color:#ffc83d"></div><div id="log"></div>
 <script>
 (function () {
   function $(id) { return document.getElementById(id); }
-  var run = 0;
+  var run = 0, quals = ['SD', 'HD', 'FHD'], qi = 0;
+  function pick(list, q) {
+    var re = new RegExp('(^|[^A-Za-z])' + q + '([^A-Za-z]|$)', 'i');
+    function base(n) { return String(n).replace(/\b(SD|HD|FHD|4K|H265|HEVC)\b/gi, '').replace(/[^A-Za-z0-9]/g, '').toLowerCase(); }
+    var first = base(list[0].name), any = null, i;
+    for (i = 0; i < list.length; i++) if (re.test(list[i].name)) { if (base(list[i].name) === first) return list[i]; any = any || list[i]; }
+    return any;
+  }
   function log(t, cls) { var d = document.createElement('div'); d.className = cls || ''; d.appendChild(document.createTextNode(t)); $('log').appendChild(d); }
   function get(url, cb) {
     var x = new XMLHttpRequest();
@@ -33,7 +40,7 @@ video{float:left;width:640px;height:360px;background:#000}#log{clear:both;paddin
       secs++;
       if (v.currentTime !== last) { last = v.currentTime; stuck = 0; if (v.currentTime > 0) ran++; } else stuck++;
       if (stuck >= 10) { stuck = 0; again++; last = -1; start(); }
-      $('st').innerHTML = 'Formato .' + ext + ' &middot; teste há ' + secs + ' s &middot; com imagem ' + ran + ' s &middot; reconexões: ' + again + (v.error ? ' &middot; erro ' + v.error.code : '');
+      $('st').innerHTML = 'Formato .' + ext + (v.videoWidth ? ' &middot; ' + v.videoWidth + '&times;' + v.videoHeight : '') + ' &middot; teste há ' + secs + ' s &middot; com imagem ' + ran + ' s &middot; reconexões: ' + again + (v.error ? ' &middot; erro ' + v.error.code : '');
     }, 1000);
   }
   function test(ext) {
@@ -50,12 +57,15 @@ video{float:left;width:640px;height:360px;background:#000}#log{clear:both;paddin
       get(api + '&action=get_live_streams&category_id=' + cats[0].category_id, function (list, why2) {
         if (me !== run) return;
         if (!list || !list.length) return log('Abrir a categoria: NÃO (' + why2 + ')', 'n');
-        var base = s + '/live/' + encodeURIComponent(u) + '/' + encodeURIComponent(p) + '/' + list[0].stream_id;
-        log('Canal testado: ' + list[0].name);
+        var ch = pick(list, quals[qi]);
+        if (!ch) return log('Não achei canal ' + quals[qi] + ' na primeira categoria. Troque a qualidade.', 'n');
+        var base = s + '/live/' + encodeURIComponent(u) + '/' + encodeURIComponent(p) + '/' + ch.stream_id;
+        log('Canal testado: ' + ch.name);
         play(base + '.' + ext, ext, me);
       });
     });
   }
+  $('q').onclick = function () { qi = (qi + 1) % quals.length; this.innerHTML = 'Qualidade: ' + quals[qi]; };
   $('b').onclick = function () { test('m3u8'); };
   $('b2').onclick = function () { test('ts'); };
 })();
